@@ -1,0 +1,30 @@
+name: Kaggle sync
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "status | output | push | list"
+        default: status
+      kernel:
+        description: "kernel slug, e.g. simoncreaty/episode-images-qwen (push: folder under kernels/ with kernel-metadata.json)"
+        default: simoncreaty/episode-images-qwen
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q kaggle
+      - name: Run
+        env:
+          ACTION: ${{ inputs.action }}
+          KERNEL: ${{ inputs.kernel }}
+        run: |
+          case "$ACTION" in
+            status) kaggle kernels status "$KERNEL" ;;
+            list) kaggle kernels list --mine -s "" --page-size 20 ;;
+            output) mkdir -p out && kaggle kernels output "$KERNEL" -p out && ls -la out ;;
+            push) kaggle kernels push -p "kernels/$(basename "$KERNEL")" ;;
+            *) echo "unknown action"; exit 1 ;;
+          esac
